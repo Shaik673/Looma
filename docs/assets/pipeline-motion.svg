@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 220" width="100%" height="220">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070d1c"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="pulseGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="50%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+  </defs>
+  <rect width="920" height="220" rx="16" fill="url(#bg)" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="460" y="34" text-anchor="middle" fill="#e2e8f0" font-family="Inter,Segoe UI,sans-serif" font-size="15" font-weight="700">Looma ResearchLens — End-to-End Scientific NLP &amp; Knowledge Graph Pipeline</text>
+
+  <!-- Animated flow line -->
+  <line x1="95" y1="115" x2="825" y2="115" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+  <line x1="95" y1="115" x2="825" y2="115" stroke="url(#pulseGrad)" stroke-width="3" stroke-dasharray="14 10" stroke-linecap="round">
+    <animate attributeName="stroke-dashoffset" from="48" to="0" dur="1.8s" repeatCount="indefinite"/>
+  </line>
+
+  <!-- Stage Nodes -->
+  <g font-family="Inter,Segoe UI,sans-serif" text-anchor="middle">
+    <rect x="25" y="75" width="135" height="80" rx="12" fill="#0c1426" stroke="#22d3ee" stroke-width="1.4"/>
+    <text x="92" y="108" fill="#22d3ee" font-size="12" font-weight="700">1. Ingestion</text>
+    <text x="92" y="127" fill="#94a3b8" font-size="10">PyMuPDF + Title Gen</text>
+    <text x="92" y="142" fill="#64748b" font-size="9">12-Section Taxonomy</text>
+
+    <rect x="180" y="75" width="135" height="80" rx="12" fill="#0c1426" stroke="#38bdf8" stroke-width="1.4"/>
+    <text x="247" y="108" fill="#38bdf8" font-size="12" font-weight="700">2. Model 1</text>
+    <text x="247" y="127" fill="#94a3b8" font-size="10">SciBERT Classifier</text>
+    <text x="247" y="142" fill="#64748b" font-size="9">Temp Scaling (ECE 0.097)</text>
+
+    <rect x="335" y="75" width="135" height="80" rx="12" fill="#0c1426" stroke="#818cf8" stroke-width="1.4"/>
+    <text x="402" y="108" fill="#818cf8" font-size="12" font-weight="700">3. Model 2</text>
+    <text x="402" y="127" fill="#94a3b8" font-size="10">SciERC NER + RE</text>
+    <text x="402" y="142" fill="#64748b" font-size="9">Noise &amp; Type Guardrails</text>
+
+    <rect x="490" y="75" width="135" height="80" rx="12" fill="#0c1426" stroke="#a78bfa" stroke-width="1.4"/>
+    <text x="557" y="108" fill="#a78bfa" font-size="12" font-weight="700">4. Model 3</text>
+    <text x="557" y="127" fill="#94a3b8" font-size="10">T5 / FLAN / LED</text>
+    <text x="557" y="142" fill="#64748b" font-size="9">Grounded Synthesis</text>
+
+    <rect x="645" y="75" width="135" height="80" rx="12" fill="#0c1426" stroke="#34d399" stroke-width="1.4"/>
+    <text x="712" y="108" fill="#34d399" font-size="12" font-weight="700">5. Graph &amp; UI</text>
+    <text x="712" y="127" fill="#94a3b8" font-size="10">NetworkX + React Flow</text>
+    <text x="712" y="142" fill="#64748b" font-size="9">24h Auth &amp; Live Charts</text>
+
+    <circle cx="845" cy="115" r="24" fill="#0c1426" stroke="#22d3ee" stroke-width="1.6">
+      <animate attributeName="r" values="22;26;22" dur="2.4s" repeatCount="indefinite"/>
+    </circle>
+    <text x="845" y="119" fill="#22d3ee" font-size="11" font-weight="700">Looma</text>
+  </g>
+</svg>

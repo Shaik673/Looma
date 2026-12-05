@@ -1,0 +1,16 @@
+{
+  "preset": "cpu_dev",
+  "base_model": "allenai/scibert_scivocab_uncased",
+  "dataset_name": "SciERC",
+  "seed": 42,
+  "device": "cpu",
+  "max_train_docs": 80,
+  "max_dev_docs": 25,
+  "max_test_docs": 40,
+  "batch_size": 8,
+  "gradient_accumulation_steps": 2,
+  "learning_rate": 3e-05,
+  "weight_decay": 0.01,
+  "ner_epochs": 3,
+  "rel_epochs": 2
+}

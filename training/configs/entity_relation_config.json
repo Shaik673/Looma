@@ -1,0 +1,32 @@
+{
+  "model_key": "entity_relation",
+  "base_model": "allenai/scibert_scivocab_uncased",
+  "dataset_name": "SciERC",
+  "ner_max_length": 192,
+  "rel_max_length": 192,
+  "seed": 42,
+  "negative_sampling_ratio": 2.0,
+  "cpu_dev_preset": {
+    "max_train_docs": 80,
+    "max_dev_docs": 25,
+    "max_test_docs": 40,
+    "batch_size": 8,
+    "gradient_accumulation_steps": 2,
+    "learning_rate": 3e-5,
+    "weight_decay": 0.01,
+    "ner_epochs": 3,
+    "rel_epochs": 2
+  },
+  "gpu_full_preset": {
+    "max_train_docs": null,
+    "max_dev_docs": null,
+    "max_test_docs": null,
+    "batch_size": 16,
+    "gradient_accumulation_steps": 1,
+    "learning_rate": 3e-5,
+    "weight_decay": 0.01,
+    "ner_epochs": 8,
+    "rel_epochs": 6,
+    "fp16": true
+  }
+}

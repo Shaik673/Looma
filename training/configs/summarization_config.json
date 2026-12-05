@@ -1,0 +1,63 @@
+{
+  "model_key": "summarization",
+  "base_model": "google-t5/t5-small",
+  "dataset_name": "Blaise-g/scitldr",
+  "max_source_length": 320,
+  "max_target_length": 64,
+  "seed": 42,
+  "cpu_dev_preset": {
+    "base_model": "google-t5/t5-small",
+    "max_source_length": 320,
+    "max_target_length": 64,
+    "max_train_samples": 200,
+    "max_val_samples": 50,
+    "max_test_samples": 60,
+    "batch_size": 4,
+    "gradient_accumulation_steps": 4,
+    "learning_rate": 5e-5,
+    "weight_decay": 0.01,
+    "num_epochs": 2
+  },
+  "gpu_full_preset": {
+    "base_model": "google-t5/t5-small",
+    "max_source_length": 512,
+    "max_target_length": 128,
+    "max_train_samples": null,
+    "max_val_samples": null,
+    "max_test_samples": null,
+    "batch_size": 8,
+    "gradient_accumulation_steps": 2,
+    "learning_rate": 5e-5,
+    "weight_decay": 0.01,
+    "num_epochs": 4,
+    "fp16": true
+  },
+  "gpu_flan_t5_base_preset": {
+    "base_model": "google/flan-t5-base",
+    "max_source_length": 1024,
+    "max_target_length": 200,
+    "max_train_samples": 16000,
+    "max_val_samples": 1200,
+    "max_test_samples": 1200,
+    "batch_size": 4,
+    "gradient_accumulation_steps": 4,
+    "learning_rate": 3e-5,
+    "weight_decay": 0.01,
+    "num_epochs": 3,
+    "bf16": true
+  },
+  "gpu_led_16384_preset": {
+    "base_model": "allenai/led-base-16384",
+    "max_source_length": 4096,
+    "max_target_length": 256,
+    "max_train_samples": 16000,
+    "max_val_samples": 1000,
+    "max_test_samples": 1000,
+    "batch_size": 2,
+    "gradient_accumulation_steps": 8,
+    "learning_rate": 3e-5,
+    "weight_decay": 0.01,
+    "num_epochs": 3,
+    "fp16": true
+  }
+}

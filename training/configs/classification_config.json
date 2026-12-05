@@ -1,0 +1,28 @@
+{
+  "model_key": "classification",
+  "base_model": "allenai/scibert_scivocab_uncased",
+  "dataset_name": "TimSchopf/arxiv_categories",
+  "max_length": 192,
+  "seed": 42,
+  "cpu_dev_preset": {
+    "max_train_samples": 600,
+    "max_val_samples": 120,
+    "max_test_samples": 150,
+    "batch_size": 8,
+    "gradient_accumulation_steps": 2,
+    "learning_rate": 3e-5,
+    "weight_decay": 0.01,
+    "num_epochs": 2
+  },
+  "gpu_full_preset": {
+    "max_train_samples": 50000,
+    "max_val_samples": 5000,
+    "max_test_samples": 5000,
+    "batch_size": 16,
+    "gradient_accumulation_steps": 2,
+    "learning_rate": 2e-5,
+    "weight_decay": 0.01,
+    "num_epochs": 3,
+    "fp16": true
+  }
+}

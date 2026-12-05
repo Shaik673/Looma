@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: #050812;
+    color: #f1f5f9;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    overflow-x: hidden;
+  }
+}
+
+.glass-panel {
+  background: linear-gradient(145deg, rgba(14, 23, 45, 0.84), rgba(8, 13, 27, 0.9));
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.glass-panel-glow {
+  background: linear-gradient(145deg, rgba(16, 26, 52, 0.9), rgba(8, 13, 27, 0.95));
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(34, 211, 238, 0.22);
+  box-shadow: 0 20px 50px -20px rgba(34, 211, 238, 0.18), 0 0 0 1px rgba(139, 92, 246, 0.08);
+}
+
+.gradient-text {
+  background: linear-gradient(135deg, #f8fafc 0%, #22d3ee 52%, #a78bfa 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.grid-backdrop {
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(34, 211, 238, 0.08), transparent 40%),
+    radial-gradient(circle at 80% 10%, rgba(139, 92, 246, 0.1), transparent 45%),
+    linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #060a15;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

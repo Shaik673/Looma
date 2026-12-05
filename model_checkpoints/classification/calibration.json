@@ -1,0 +1,9 @@
+{
+  "temperature": 0.42,
+  "validation_samples": 120,
+  "test_samples": 150,
+  "uncalibrated_ece": 0.3096,
+  "calibrated_ece": 0.0968,
+  "uncalibrated_brier_score": 0.4403,
+  "calibrated_brier_score": 0.3104
+}

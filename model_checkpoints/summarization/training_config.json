@@ -1,0 +1,20 @@
+{
+  "preset": "cpu_dev",
+  "base_model": "google-t5/t5-small",
+  "dataset_name": "Blaise-g/scitldr",
+  "max_source_length": 320,
+  "max_target_length": 64,
+  "seed": 42,
+  "train_samples": 400,
+  "validation_samples": 80,
+  "test_samples": 100,
+  "device": "cpu",
+  "max_train_samples": 200,
+  "max_val_samples": 50,
+  "max_test_samples": 60,
+  "batch_size": 4,
+  "gradient_accumulation_steps": 4,
+  "learning_rate": 5e-05,
+  "weight_decay": 0.01,
+  "num_epochs": 2
+}

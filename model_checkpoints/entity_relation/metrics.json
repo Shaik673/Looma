@@ -1,0 +1,34 @@
+{
+  "model_key": "entity_relation",
+  "dataset_name": "SciERC",
+  "split_name": "test",
+  "num_samples": 224,
+  "metrics": {
+    "entity_precision": 0.4733,
+    "entity_recall": 0.5329,
+    "entity_f1": 0.5014,
+    "relation_precision": 0.5,
+    "relation_recall": 0.7135,
+    "relation_f1": 0.588,
+    "test_relation_pairs": 1070
+  },
+  "confusion_matrix": null,
+  "training_history": [
+    {
+      "epoch": 1,
+      "loss": 1.5935,
+      "relation_precision": 0.395,
+      "relation_recall": 0.6885,
+      "relation_f1": 0.502
+    },
+    {
+      "epoch": 2,
+      "loss": 0.8349,
+      "relation_precision": 0.4765,
+      "relation_recall": 0.776,
+      "relation_f1": 0.5904
+    }
+  ],
+  "evaluated_at": "2026-12-01T04:18:38.872064+00:00",
+  "note": "Real SciERC test metrics (cpu_dev preset) for entity-level NER (seqeval) and relation-level micro-F1."
+}

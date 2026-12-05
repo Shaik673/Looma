@@ -1,0 +1,61 @@
+{
+  "model_key": "summarization",
+  "dataset_name": "Blaise-g/scitldr",
+  "split_name": "test",
+  "num_samples": 100,
+  "metrics": {
+    "rouge1": 0.3364,
+    "rouge2": 0.1464,
+    "rougeL": 0.274
+  },
+  "confusion_matrix": null,
+  "training_history": [
+    {
+      "loss": 12.831398010253906,
+      "grad_norm": 11.150638580322266,
+      "learning_rate": 3.1e-05,
+      "epoch": 0.8,
+      "step": 20
+    },
+    {
+      "eval_loss": 2.952407121658325,
+      "eval_rouge1": 0.294,
+      "eval_rouge2": 0.1172,
+      "eval_rougeL": 0.2366,
+      "eval_runtime": 40.4707,
+      "eval_samples_per_second": 1.977,
+      "eval_steps_per_second": 0.494,
+      "epoch": 1.0,
+      "step": 25
+    },
+    {
+      "loss": 11.582524871826172,
+      "grad_norm": 8.833198547363281,
+      "learning_rate": 1.1000000000000001e-05,
+      "epoch": 1.6,
+      "step": 40
+    },
+    {
+      "eval_loss": 2.867030620574951,
+      "eval_rouge1": 0.3125,
+      "eval_rouge2": 0.122,
+      "eval_rougeL": 0.2563,
+      "eval_runtime": 46.2494,
+      "eval_samples_per_second": 1.73,
+      "eval_steps_per_second": 0.432,
+      "epoch": 2.0,
+      "step": 50
+    },
+    {
+      "train_runtime": 785.0947,
+      "train_samples_per_second": 1.019,
+      "train_steps_per_second": 0.064,
+      "total_flos": 67670900736000.0,
+      "train_loss": 12.234889068603515,
+      "epoch": 2.0,
+      "step": 50
+    }
+  ],
+  "evaluated_at": "2026-12-01T05:17:54.992532+00:00",
+  "note": "Real ROUGE scores from cpu_dev fine-tuned T5-small on 100 SciTLDR test samples."
+}

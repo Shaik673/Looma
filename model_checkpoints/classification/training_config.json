@@ -1,0 +1,19 @@
+{
+  "preset": "cpu_dev",
+  "base_model": "allenai/scibert_scivocab_uncased",
+  "dataset_name": "TimSchopf/arxiv_categories",
+  "max_length": 192,
+  "seed": 42,
+  "train_samples": 600,
+  "validation_samples": 120,
+  "test_samples": 150,
+  "device": "cpu",
+  "max_train_samples": 600,
+  "max_val_samples": 120,
+  "max_test_samples": 150,
+  "batch_size": 8,
+  "gradient_accumulation_steps": 2,
+  "learning_rate": 3e-05,
+  "weight_decay": 0.01,
+  "num_epochs": 2
+}

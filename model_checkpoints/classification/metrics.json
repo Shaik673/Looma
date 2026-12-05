@@ -1,0 +1,209 @@
+{
+  "model_key": "classification",
+  "dataset_name": "TimSchopf/arxiv_categories",
+  "split_name": "test",
+  "num_samples": 150,
+  "metrics": {
+    "accuracy": 0.7467,
+    "macro_precision": 0.4284,
+    "macro_recall": 0.4736,
+    "macro_f1": 0.4307,
+    "ece": 0.0968,
+    "brier_score": 0.3104,
+    "temperature": 0.42
+  },
+  "confusion_matrix": {
+    "labels": [
+      "Artificial Intelligence",
+      "Natural Language Processing",
+      "Computer Vision",
+      "Machine Learning",
+      "Robotics",
+      "Software Engineering",
+      "Data Mining & IR",
+      "Mathematics",
+      "Physics",
+      "Biomedical Research"
+    ],
+    "matrix": [
+      [
+        1,
+        3,
+        3,
+        2,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        14,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        7,
+        9,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        4,
+        0,
+        0,
+        1,
+        24,
+        6,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        58,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ]
+    ]
+  },
+  "training_history": [
+    {
+      "loss": 4.390046310424805,
+      "grad_norm": 16.911706924438477,
+      "learning_rate": 2.25e-05,
+      "epoch": 0.5333333333333333,
+      "step": 20
+    },
+    {
+      "eval_loss": 1.8036140203475952,
+      "eval_accuracy": 0.7167,
+      "eval_macro_precision": 0.4153,
+      "eval_macro_recall": 0.4126,
+      "eval_macro_f1": 0.3835,
+      "eval_runtime": 17.7524,
+      "eval_samples_per_second": 6.76,
+      "eval_steps_per_second": 0.845,
+      "epoch": 1.0,
+      "step": 38
+    },
+    {
+      "loss": 3.716260528564453,
+      "grad_norm": 19.79266929626465,
+      "learning_rate": 1.4605263157894737e-05,
+      "epoch": 1.0533333333333332,
+      "step": 40
+    },
+    {
+      "loss": 3.0118770599365234,
+      "grad_norm": 13.516162872314453,
+      "learning_rate": 6.710526315789474e-06,
+      "epoch": 1.5866666666666667,
+      "step": 60
+    },
+    {
+      "eval_loss": 1.505537748336792,
+      "eval_accuracy": 0.775,
+      "eval_macro_precision": 0.508,
+      "eval_macro_recall": 0.4658,
+      "eval_macro_f1": 0.4528,
+      "eval_runtime": 38.6098,
+      "eval_samples_per_second": 3.108,
+      "eval_steps_per_second": 0.389,
+      "epoch": 2.0,
+      "step": 76
+    },
+    {
+      "train_runtime": 2085.9917,
+      "train_samples_per_second": 0.575,
+      "train_steps_per_second": 0.036,
+      "total_flos": 118408479436800.0,
+      "train_loss": 3.4665098190307617,
+      "epoch": 2.0,
+      "step": 76
+    }
+  ],
+  "evaluated_at": "2026-12-01T04:55:22.200818+00:00",
+  "note": "Real evaluation metrics from cpu_dev fine-tuned checkpoint on 150 test samples."
+}
