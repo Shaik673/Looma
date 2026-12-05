@@ -7,6 +7,7 @@ import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
+  FileDown,
   FileText,
   Loader2,
   Network,
@@ -15,7 +16,7 @@ import {
   UploadCloud,
 } from "lucide-react";
 import { loomaApi } from "@/lib/api";
-import type { PaperDetail } from "@/types/api";
+import type { ClassificationResult, PaperDetail, SummaryResult } from "@/types/api";
 import { cn, formatBytes } from "@/lib/utils";
 import { PaperStatusBadge } from "@/components/StatusBadge";
 
@@ -41,6 +42,9 @@ export default function WorkspacePage() {
   const [editingTitle, setEditingTitle] = useState(false);
   const [editedTitle, setEditedTitle] = useState("");
   const [savingTitle, setSavingTitle] = useState(false);
+  const [reportSummary, setReportSummary] = useState<SummaryResult | null>(null);
+  const [reportCls, setReportCls] = useState<ClassificationResult | null>(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -110,6 +114,21 @@ export default function WorkspacePage() {
     }, 1500);
     return () => clearInterval(timer);
   }, [activePaperId, paperDetail]);
+
+  useEffect(() => {
+    if (!paperDetail || paperDetail.status !== "completed") {
+      setReportSummary(null);
+      setReportCls(null);
+      return;
+    }
+    Promise.allSettled([
+      loomaApi.getSummary(paperDetail.id),
+      loomaApi.getClassification(paperDetail.id),
+    ]).then(([sRes, cRes]) => {
+      if (sRes.status === "fulfilled") setReportSummary(sRes.value);
+      if (cRes.status === "fulfilled") setReportCls(cRes.value);
+    });
+  }, [paperDetail]);
 
   const handleCancel = async () => {
     if (!activePaperId) return;
@@ -490,6 +509,28 @@ export default function WorkspacePage() {
                     View Analysis Dashboard
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
+                  <button
+                    type="button"
+                    disabled={downloadingPdf}
+                    onClick={async () => {
+                      setDownloadingPdf(true);
+                      try {
+                        await loomaApi.downloadPaperPdfReport(paperDetail.id, paperDetail.title);
+                      } catch (err) {
+                        setErrorMsg(err instanceof Error ? err.message : "Failed to extract PDF report.");
+                      } finally {
+                        setDownloadingPdf(false);
+                      }
+                    }}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25"
+                  >
+                    {downloadingPdf ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <FileDown className="h-3.5 w-3.5" />
+                    )}
+                    Extract PDF Report
+                  </button>
                   <Link
                     href={`/graph?paperId=${paperDetail.id}`}
                     className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-violet-400/40 bg-violet-500/15 px-4 py-2.5 text-xs font-medium text-violet-200 hover:bg-violet-500/25"
@@ -503,6 +544,81 @@ export default function WorkspacePage() {
           )}
         </div>
       </div>
+
+      {/* Extracted Structured PDF Report Preview during/after Analysis */}
+      {paperDetail?.status === "completed" && reportSummary && (
+        <div className="glass-panel-glow rounded-2xl p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+            <div>
+              <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-300">
+                Structured Intelligence Report Ready
+              </span>
+              <h2 className="text-xl font-bold text-white mt-0.5">{paperDetail.title}</h2>
+            </div>
+            <button
+              type="button"
+              disabled={downloadingPdf}
+              onClick={async () => {
+                setDownloadingPdf(true);
+                try {
+                  await loomaApi.downloadPaperPdfReport(paperDetail.id, paperDetail.title);
+                } finally {
+                  setDownloadingPdf(false);
+                }
+              }}
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 px-4 py-2.5 text-xs font-semibold text-slate-950"
+            >
+              {downloadingPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
+              Download Full PDF Report
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div className="rounded-xl border border-slate-800 bg-navy-950/60 p-4 space-y-1.5">
+              <p className="text-slate-400 uppercase font-semibold text-[10px]">Domain &amp; Calibration</p>
+              <p className="text-sm font-bold text-cyan-300">
+                {reportCls ? `${reportCls.predicted_label} (${Math.round(reportCls.confidence * 100)}%)` : "—"}
+              </p>
+              <p className="text-slate-400">
+                Entities: <strong className="text-white">{paperDetail.entity_count}</strong> • Relations:{" "}
+                <strong className="text-white">{paperDetail.relation_count}</strong> • Sections:{" "}
+                <strong className="text-white">{paperDetail.sections.length}</strong>
+              </p>
+            </div>
+            <div className="md:col-span-2 rounded-xl border border-slate-800 bg-navy-950/60 p-4 space-y-1.5">
+              <p className="text-slate-400 uppercase font-semibold text-[10px]">Executive Summary (TL;DR)</p>
+              <p className="text-xs text-slate-200 leading-relaxed">{reportSummary.short_summary}</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div className="rounded-xl border border-slate-800 bg-navy-950/50 p-4 space-y-2">
+              <p className="font-semibold text-emerald-300 uppercase text-[11px]">Key Contributions</p>
+              {reportSummary.key_contributions.length > 0 ? (
+                <ul className="list-disc pl-4 space-y-1 text-slate-300">
+                  {reportSummary.key_contributions.map((c, idx) => (
+                    <li key={idx}>{c.text}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-slate-400 italic">No explicit contributions detected in the provided excerpt.</p>
+              )}
+            </div>
+            <div className="rounded-xl border border-slate-800 bg-navy-950/50 p-4 space-y-2">
+              <p className="font-semibold text-amber-300 uppercase text-[11px]">Supported Limitations</p>
+              {reportSummary.limitations.length > 0 ? (
+                <ul className="list-disc pl-4 space-y-1 text-slate-300">
+                  {reportSummary.limitations.map((l, idx) => (
+                    <li key={idx}>{l.text}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-slate-400 italic">No explicit limitations identified in the provided text.</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

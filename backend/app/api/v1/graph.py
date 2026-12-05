@@ -7,7 +7,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import PaperNotFoundError
-from app.database.models import ResearchGraph, ResearchPaper
+from app.core.security import get_optional_session_and_user
+from app.database.models import ResearchGraph, ResearchPaper, UserAccount, UserSession
 from app.database.session import get_db
 from app.graph.builder import build_global_graph_from_db, filter_graph_payload
 from app.schemas import KnowledgeGraphResponse
@@ -74,11 +75,31 @@ async def get_global_graph(
     min_relation_confidence: Optional[float] = Query(default=None, ge=0.0, le=1.0),
     hide_concepts: bool = Query(default=False),
     domain: Optional[str] = Query(default=None),
+    auth_pair: tuple[Optional[UserSession], Optional[UserAccount]] = Depends(get_optional_session_and_user),
     db: AsyncSession = Depends(get_db),
 ) -> KnowledgeGraphResponse:
+    _, current_user = auth_pair
     selected_ids: Optional[List[str]] = None
     if paper_ids:
         selected_ids = [pid.strip() for pid in paper_ids.split(",") if pid.strip()]
+    elif current_user is not None:
+        user_papers = (
+            await db.execute(select(ResearchPaper.id).where(ResearchPaper.user_id == current_user.id))
+        ).scalars().all()
+        selected_ids = list(user_papers)
+        if not selected_ids:
+            return KnowledgeGraphResponse(
+                scope="global",
+                paper_id=None,
+                node_count=0,
+                edge_count=0,
+                entity_types=[],
+                relation_types=[],
+                domains=[],
+                papers=[],
+                nodes=[],
+                edges=[],
+            )
 
     payload = await build_global_graph_from_db(db, paper_ids=selected_ids)
     filtered = filter_graph_payload(

@@ -41,6 +41,9 @@ class ResearchPaper(Base):
     __tablename__ = "research_papers"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    user_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("user_accounts.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     session_id: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("local_sessions.id", ondelete="SET NULL"), nullable=True
     )

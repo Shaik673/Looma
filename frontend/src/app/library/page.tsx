@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   BookOpen,
+  FileDown,
   Loader2,
   Network,
   Plus,
@@ -12,16 +13,20 @@ import {
   Trash2,
 } from "lucide-react";
 import { loomaApi } from "@/lib/api";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { useAuth } from "@/context/AuthContext";
 import type { PaperListItem } from "@/types/api";
 import { formatBytes, formatPct } from "@/lib/utils";
 import { PaperStatusBadge } from "@/components/StatusBadge";
 
-export default function LibraryPage() {
+function LibraryContent() {
+  const { user } = useAuth();
   const [papers, setPapers] = useState<PaperListItem[]>([]);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   const loadPapers = async () => {
     setLoading(true);
@@ -40,9 +45,11 @@ export default function LibraryPage() {
   };
 
   useEffect(() => {
-    loadPapers();
+    if (user?.id) {
+      loadPapers();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [category]);
+  }, [category, user?.id]);
 
   const handleDelete = async (id: string, title: string) => {
     if (!confirm(`Delete "${title}" and its extracted graph/entities permanently?`)) return;
@@ -67,7 +74,7 @@ export default function LibraryPage() {
             Research Paper Library
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            Persistent repository of analyzed scientific documents, model predictions, and graphs.
+            Personal repository for <span className="text-cyan-300 font-medium">{user?.full_name}</span> ({papers.length} paper{papers.length === 1 ? "" : "s"}).
           </p>
         </div>
 
@@ -168,6 +175,30 @@ export default function LibraryPage() {
                   Analysis
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
+                {p.status === "completed" && (
+                  <button
+                    type="button"
+                    disabled={downloadingId === p.id}
+                    onClick={async () => {
+                      setDownloadingId(p.id);
+                      try {
+                        await loomaApi.downloadPaperPdfReport(p.id, p.title);
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : "Failed to download PDF report.");
+                      } finally {
+                        setDownloadingId(null);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3 py-2 text-xs font-medium text-emerald-200 hover:bg-emerald-500/25"
+                  >
+                    {downloadingId === p.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <FileDown className="h-3.5 w-3.5" />
+                    )}
+                    PDF
+                  </button>
+                )}
                 <Link
                   href={`/graph?paperId=${p.id}`}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-violet-400/35 bg-violet-500/15 px-3.5 py-2 text-xs font-medium text-violet-200 hover:bg-violet-500/25"
@@ -189,5 +220,13 @@ export default function LibraryPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function LibraryPage() {
+  return (
+    <ProtectedRoute>
+      <LibraryContent />
+    </ProtectedRoute>
   );
 }

@@ -1,9 +1,9 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
@@ -84,22 +84,46 @@ function AuthGateBanner() {
 }
 
 export default function LandingPage() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  const router = useRouter();
+
+  // Remove Overview page for authenticated users — redirect straight to Dashboard
+  useEffect(() => {
+    if (!loading && user) {
+      router.replace("/dashboard");
+    }
+  }, [loading, user, router]);
+
+  if (loading || user) {
+    return null;
+  }
 
   return (
-    <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-20 overflow-hidden">
-      {/* Animated Motion Aura Orbs */}
+    <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-24 overflow-hidden">
+      {/* Animated Motion 3D Aura Orbs & Floating Lattice Badges */}
       <motion.div
         aria-hidden
-        animate={{ x: [0, 30, 0], y: [0, -20, 0], opacity: [0.22, 0.36, 0.22] }}
-        transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+        animate={{ x: [0, 35, 0], y: [0, -25, 0], scale: [1, 1.08, 1], opacity: [0.22, 0.38, 0.22] }}
+        transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
         className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-cyan-500/20 blur-3xl"
       />
       <motion.div
         aria-hidden
-        animate={{ x: [0, -25, 0], y: [0, 25, 0], opacity: [0.18, 0.32, 0.18] }}
-        transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
+        animate={{ x: [0, -30, 0], y: [0, 28, 0], scale: [1, 1.12, 1], opacity: [0.18, 0.35, 0.18] }}
+        transition={{ duration: 11, repeat: Infinity, ease: "easeInOut" }}
         className="pointer-events-none absolute top-40 -right-24 h-96 w-96 rounded-full bg-violet-500/20 blur-3xl"
+      />
+      <motion.div
+        aria-hidden
+        animate={{ rotate: 360 }}
+        transition={{ duration: 28, repeat: Infinity, ease: "linear" }}
+        className="pointer-events-none absolute top-20 right-16 hidden lg:block h-72 w-72 rounded-full border border-dashed border-cyan-400/20"
+      />
+      <motion.div
+        aria-hidden
+        animate={{ rotate: -360 }}
+        transition={{ duration: 36, repeat: Infinity, ease: "linear" }}
+        className="pointer-events-none absolute top-12 right-8 hidden lg:block h-88 w-88 rounded-full border border-violet-400/15"
       />
 
       <Suspense fallback={null}>
@@ -185,12 +209,29 @@ export default function LandingPage() {
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, scale: 0.97 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="lg:col-span-6"
+          initial={{ opacity: 0, scale: 0.94, rotateY: -6 }}
+          animate={{ opacity: 1, scale: 1, rotateY: 0 }}
+          transition={{ duration: 0.6, delay: 0.1 }}
+          whileHover={{ scale: 1.015 }}
+          style={{ perspective: 1200 }}
+          className="lg:col-span-6 relative"
         >
           <HeroNetwork3D />
+          <motion.div
+            animate={{ y: [0, -8, 0] }}
+            transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+            className="hidden sm:flex items-center gap-2 rounded-xl border border-cyan-400/30 bg-midnight/85 backdrop-blur-md px-3.5 py-2 text-xs text-cyan-200 shadow-glow-cyan absolute -bottom-3 left-6"
+          >
+            <span className="h-2 w-2 rounded-full bg-cyan-400 animate-ping" />
+            <span>3D Interactive Knowledge Lattice • SciBERT + T5</span>
+          </motion.div>
+          <motion.div
+            animate={{ y: [0, 8, 0] }}
+            transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+            className="hidden sm:flex items-center gap-2 rounded-xl border border-violet-400/30 bg-midnight/85 backdrop-blur-md px-3.5 py-2 text-xs text-violet-200 absolute top-4 right-4"
+          >
+            <span>Temp-Scaled Calibration • ECE 0.097</span>
+          </motion.div>
         </motion.div>
       </section>
 
@@ -230,19 +271,25 @@ export default function LandingPage() {
               title: "Transparent & Honest AI",
               desc: "Clearly separates model-generated claims from source sentences and distinguishes fine-tuned vs pretrained status.",
             },
-          ].map((feat) => {
+          ].map((feat, idx) => {
             const Icon = feat.icon;
             return (
-              <div
+              <motion.div
                 key={feat.title}
-                className="glass-panel rounded-2xl p-5 hover:border-cyan-400/35 transition-colors"
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.35, delay: idx * 0.08 }}
+                whileHover={{ y: -6, rotateX: 3, rotateY: -3, scale: 1.02 }}
+                style={{ perspective: 900 }}
+                className="glass-panel rounded-2xl p-5 hover:border-cyan-400/40 transition-colors cursor-default"
               >
                 <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/10 border border-cyan-400/25 text-cyan-300">
                   <Icon className="h-5 w-5" />
                 </div>
                 <h3 className="text-base font-semibold text-white">{feat.title}</h3>
                 <p className="mt-1.5 text-sm text-slate-400 leading-relaxed">{feat.desc}</p>
-              </div>
+              </motion.div>
             );
           })}
         </div>
@@ -258,9 +305,15 @@ export default function LandingPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {MODELS.map((m) => (
-            <div
+          {MODELS.map((m, idx) => (
+            <motion.div
               key={m.id}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.4, delay: idx * 0.1 }}
+              whileHover={{ y: -6, rotateX: 2.5, rotateY: 2.5, scale: 1.015 }}
+              style={{ perspective: 1000 }}
               className={`rounded-2xl border bg-gradient-to-br p-6 ${m.accent} backdrop-blur-md flex flex-col justify-between`}
             >
               <div className="space-y-3">
@@ -287,7 +340,7 @@ export default function LandingPage() {
                   <span>{m.metrics}</span>
                 </div>
               </div>
-            </div>
+            </motion.div>
           ))}
         </div>
       </section>

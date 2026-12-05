@@ -4,11 +4,13 @@ import asyncio
 from typing import List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Query, UploadFile
+from fastapi.responses import Response
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import InvalidUploadError, PaperNotFoundError
+from app.core.security import get_optional_session_and_user
 from app.database.models import (
     ModelPrediction,
     PaperMetadata,
@@ -17,6 +19,8 @@ from app.database.models import (
     ResearchPaper,
     ScientificEntity,
     ScientificRelation,
+    UserAccount,
+    UserSession,
     new_uuid,
 )
 from app.database.session import get_db
@@ -89,9 +93,11 @@ async def upload_paper(
     file: Optional[UploadFile] = File(default=None),
     title: Optional[str] = Form(default=None),
     text: Optional[str] = Form(default=None),
+    auth_pair: tuple[Optional[UserSession], Optional[UserAccount]] = Depends(get_optional_session_and_user),
     db: AsyncSession = Depends(get_db),
 ) -> PaperUploadResponse:
     """Upload a scientific PDF/TXT file or submit raw scientific text."""
+    _, current_user = auth_pair
     storage = StorageService()
     paper_id = new_uuid()
 
@@ -119,6 +125,7 @@ async def upload_paper(
 
     paper = ResearchPaper(
         id=paper_id,
+        user_id=current_user.id if current_user else None,
         title=display_title,
         filename=safe_name,
         source_type=source_type,
@@ -145,9 +152,11 @@ async def upload_paper(
 @router.post("/upload-text", response_model=PaperUploadResponse, status_code=201)
 async def upload_paper_json(
     payload: PaperUploadTextRequest,
+    auth_pair: tuple[Optional[UserSession], Optional[UserAccount]] = Depends(get_optional_session_and_user),
     db: AsyncSession = Depends(get_db),
 ) -> PaperUploadResponse:
     """JSON convenience endpoint for pasting raw scientific text."""
+    _, current_user = auth_pair
     storage = StorageService()
     paper_id = new_uuid()
     cleaned_input = payload.text.strip()
@@ -158,6 +167,7 @@ async def upload_paper_json(
 
     paper = ResearchPaper(
         id=paper_id,
+        user_id=current_user.id if current_user else None,
         title=display_title,
         filename="pasted_text.txt",
         source_type="text",
@@ -243,9 +253,13 @@ async def list_papers(
     status: Optional[str] = Query(default=None),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
+    auth_pair: tuple[Optional[UserSession], Optional[UserAccount]] = Depends(get_optional_session_and_user),
     db: AsyncSession = Depends(get_db),
 ) -> List[PaperListItem]:
+    _, current_user = auth_pair
     stmt = select(ResearchPaper).order_by(ResearchPaper.created_at.desc())
+    if current_user is not None:
+        stmt = stmt.where(ResearchPaper.user_id == current_user.id)
     if search:
         stmt = stmt.where(ResearchPaper.title.ilike(f"%{search.strip()}%"))
     if status:
@@ -261,7 +275,12 @@ async def list_papers(
 
 
 @router.get("/{paper_id}", response_model=PaperDetailResponse)
-async def get_paper(paper_id: str, db: AsyncSession = Depends(get_db)) -> PaperDetailResponse:
+async def get_paper(
+    paper_id: str,
+    auth_pair: tuple[Optional[UserSession], Optional[UserAccount]] = Depends(get_optional_session_and_user),
+    db: AsyncSession = Depends(get_db),
+) -> PaperDetailResponse:
+    _, current_user = auth_pair
     stmt = (
         select(ResearchPaper)
         .options(
@@ -274,6 +293,8 @@ async def get_paper(paper_id: str, db: AsyncSession = Depends(get_db)) -> PaperD
     )
     paper = (await db.execute(stmt)).scalar_one_or_none()
     if not paper:
+        raise PaperNotFoundError(paper_id)
+    if current_user is not None and paper.user_id and paper.user_id != current_user.id:
         raise PaperNotFoundError(paper_id)
 
     base = await _build_paper_list_item(db, paper)
@@ -317,9 +338,16 @@ async def get_paper(paper_id: str, db: AsyncSession = Depends(get_db)) -> PaperD
 
 
 @router.delete("/{paper_id}")
-async def delete_paper(paper_id: str, db: AsyncSession = Depends(get_db)) -> dict:
+async def delete_paper(
+    paper_id: str,
+    auth_pair: tuple[Optional[UserSession], Optional[UserAccount]] = Depends(get_optional_session_and_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    _, current_user = auth_pair
     paper = await db.get(ResearchPaper, paper_id)
     if not paper:
+        raise PaperNotFoundError(paper_id)
+    if current_user is not None and paper.user_id and paper.user_id != current_user.id:
         raise PaperNotFoundError(paper_id)
 
     await db.delete(paper)
@@ -540,4 +568,60 @@ async def get_paper_summary(
             "Model-generated summaries are synthesized from extracted paper sections and validated against "
             "source text. Source-grounded items retain their original section, sentence, and page references."
         ),
+    )
+
+
+@router.get("/{paper_id}/report")
+async def download_paper_pdf_report(
+    paper_id: str,
+    auth_pair: tuple[Optional[UserSession], Optional[UserAccount]] = Depends(get_optional_session_and_user),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """Export a structured multi-page PDF report for an analyzed research paper."""
+    _, current_user = auth_pair
+    stmt = (
+        select(ResearchPaper)
+        .options(
+            selectinload(ResearchPaper.metadata_record),
+            selectinload(ResearchPaper.sections),
+            selectinload(ResearchPaper.predictions),
+            selectinload(ResearchPaper.entities),
+        )
+        .where(ResearchPaper.id == paper_id)
+    )
+    paper = (await db.execute(stmt)).scalar_one_or_none()
+    if not paper:
+        raise PaperNotFoundError(paper_id)
+    if current_user is not None and paper.user_id and paper.user_id != current_user.id:
+        raise PaperNotFoundError(paper_id)
+
+    rel_stmt = (
+        select(ScientificRelation)
+        .options(
+            selectinload(ScientificRelation.subject_entity),
+            selectinload(ScientificRelation.object_entity),
+        )
+        .where(ScientificRelation.paper_id == paper_id)
+    )
+    relations = (await db.execute(rel_stmt)).scalars().all()
+
+    cls_pred = next((p for p in paper.predictions if p.task == "classification"), None)
+    sum_pred = next((p for p in paper.predictions if p.task == "summarization"), None)
+
+    from app.services.report_generator import build_paper_pdf_report
+
+    pdf_bytes = build_paper_pdf_report(
+        paper=paper,
+        metadata=paper.metadata_record,
+        classification=cls_pred,
+        summarization=sum_pred,
+        sections=paper.sections,
+        entities=paper.entities,
+        relations=relations,
+    )
+    safe_slug = "".join(c if c.isalnum() or c in "-_" else "_" for c in (paper.title or "report")[:48]).strip("_") or "report"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="Looma-{safe_slug}.pdf"'},
     )

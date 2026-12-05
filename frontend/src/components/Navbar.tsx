@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
-  Activity,
   BarChart3,
   BookOpen,
   FileUp,
@@ -17,7 +16,6 @@ import {
   User,
   X,
 } from "lucide-react";
-import { loomaApi } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 
@@ -32,36 +30,16 @@ const PROTECTED_NAV_ITEMS = [
 export function Navbar() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
-  const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
-  const [device, setDevice] = useState<string>("cpu");
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navItems = user
-    ? [{ href: "/", label: "Overview", icon: Sparkles }, ...PROTECTED_NAV_ITEMS]
+    ? PROTECTED_NAV_ITEMS
     : [{ href: "/", label: "Overview", icon: Sparkles }];
-
-  useEffect(() => {
-    let active = true;
-    loomaApi
-      .getHealth()
-      .then((h) => {
-        if (active) {
-          setBackendOnline(h.status === "ok");
-          setDevice(h.torch_device);
-        }
-      })
-      .catch(() => {
-        if (active) setBackendOnline(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [pathname]);
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-800/70 bg-midnight/80 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-3 group">
+        <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-3 group">
           <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400/20 via-indigo-500/20 to-violet-500/25 border border-cyan-400/35 shadow-glow-cyan">
             <svg viewBox="0 0 24 24" className="h-5 w-5 text-cyan-300" fill="none" stroke="currentColor" strokeWidth="1.8">
               <circle cx="6" cy="7" r="2.2" />
@@ -70,14 +48,9 @@ export function Navbar() {
               <path d="M8 8.2L10.8 16M16 8.2L13.2 16M8.2 7h7.6" strokeLinecap="round" />
             </svg>
           </div>
-          <div>
-            <span className="text-base font-semibold tracking-tight text-white">
-              Looma
-            </span>
-            <span className="hidden sm:block text-[11px] text-slate-400 leading-none mt-0.5">
-              ResearchLens NLP Platform
-            </span>
-          </div>
+          <span className="text-lg font-semibold tracking-tight text-white">
+            Looma
+          </span>
         </Link>
 
         <nav className="hidden md:flex items-center gap-1 rounded-full border border-slate-800/80 bg-navy-900/70 p-1">
@@ -106,26 +79,6 @@ export function Navbar() {
         </nav>
 
         <div className="flex items-center gap-3">
-          <div
-            className={cn(
-              "hidden sm:flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium",
-              backendOnline === true
-                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                : backendOnline === false
-                ? "border-rose-500/30 bg-rose-500/10 text-rose-300"
-                : "border-slate-700 bg-slate-800/50 text-slate-400"
-            )}
-          >
-            <Activity className="h-3.5 w-3.5" />
-            <span>
-              {backendOnline === true
-                ? `API Online (${device.toUpperCase()})`
-                : backendOnline === false
-                ? "API Offline"
-                : "Connecting..."}
-            </span>
-          </div>
-
           {user ? (
             <div className="hidden sm:flex items-center gap-2">
               <Link

@@ -191,9 +191,24 @@ async def get_me(
     if not user or not sess:
         raise HTTPException(status_code=401, detail="Not authenticated or session expired.")
 
-    paper_count = (await db.execute(select(func.count(ResearchPaper.id)))).scalar_one() or 0
-    entity_count = (await db.execute(select(func.count(ScientificEntity.id)))).scalar_one() or 0
-    relation_count = (await db.execute(select(func.count(ScientificRelation.id)))).scalar_one() or 0
+    user_paper_ids = (
+        await db.execute(select(ResearchPaper.id).where(ResearchPaper.user_id == user.id))
+    ).scalars().all()
+    paper_count = len(user_paper_ids)
+    if user_paper_ids:
+        entity_count = (
+            await db.execute(
+                select(func.count(ScientificEntity.id)).where(ScientificEntity.paper_id.in_(user_paper_ids))
+            )
+        ).scalar_one() or 0
+        relation_count = (
+            await db.execute(
+                select(func.count(ScientificRelation.id)).where(ScientificRelation.paper_id.in_(user_paper_ids))
+            )
+        ).scalar_one() or 0
+    else:
+        entity_count = 0
+        relation_count = 0
 
     data = _serialize_user(user, sess.expires_at)
     data["stats"] = {

@@ -4,6 +4,7 @@ from pathlib import Path
 import tempfile
 
 import fitz
+import pytest
 
 from app.database.models import PaperMetadata, ResearchPaper, ScientificEntity, ScientificRelation
 from app.graph.builder import build_paper_graph_payload
@@ -376,3 +377,54 @@ def test_structural_noise_filtering_and_graph_confidence_filters():
     filtered = filter_graph_payload(sample_graph, hide_concepts=True, min_entity_confidence=0.8)
     assert all(n["node_type"] != "Concept" for n in filtered["nodes"])
     assert filtered["edge_count"] == 0
+
+
+@pytest.mark.asyncio
+async def test_per_user_isolation_dashboard_timelines_and_pdf_report(client):
+    # Sign up User 1 and upload a paper
+    u1_res = await client.post(
+        "/api/v1/auth/signup",
+        json={"email": "u1@example.com", "full_name": "Researcher One", "password": "Password123!"},
+    )
+    assert u1_res.status_code == 201
+    u1_tok = u1_res.json()["access_token"]
+    u1_headers = {"Authorization": f"Bearer {u1_tok}"}
+
+    up_res = await client.post(
+        "/api/v1/papers/upload-text",
+        json={
+            "title": "User One Paper",
+            "text": "Title: User One Paper\n\nAbstract\nWe propose a calibrated SciBERT classifier for scientific documents and knowledge graphs.",
+        },
+        headers=u1_headers,
+    )
+    assert up_res.status_code == 201
+    paper_id = up_res.json()["paper_id"]
+
+    # Download structured PDF report for User 1's paper
+    rep_res = await client.get(f"/api/v1/papers/{paper_id}/report", headers=u1_headers)
+    assert rep_res.status_code == 200
+    assert rep_res.headers["content-type"].startswith("application/pdf")
+    assert rep_res.content[:4] == b"%PDF"
+
+    # Sign up User 2 and confirm complete dashboard & library isolation (0 papers, 0 activity)
+    u2_res = await client.post(
+        "/api/v1/auth/signup",
+        json={"email": "u2@example.com", "full_name": "Researcher Two", "password": "Password123!"},
+    )
+    assert u2_res.status_code == 201
+    u2_tok = u2_res.json()["access_token"]
+    u2_headers = {"Authorization": f"Bearer {u2_tok}"}
+
+    lib2 = await client.get("/api/v1/papers", headers=u2_headers)
+    assert lib2.status_code == 200
+    assert lib2.json() == []
+
+    dash2 = await client.get("/api/v1/dashboard/analytics", headers=u2_headers)
+    assert dash2.status_code == 200
+    d2 = dash2.json()
+    assert d2["kpis"]["total_papers"] == 0
+    assert d2["recent_activity"] == []
+    assert "daily" in d2["timelines"]
+    assert "weekly" in d2["timelines"]
+    assert "monthly" in d2["timelines"]

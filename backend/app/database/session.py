@@ -46,6 +46,12 @@ async def init_db() -> None:
     """Create tables if they do not exist (Alembic is used for production migrations)."""
     async with async_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        if is_sqlite:
+            # Ensure research_papers.user_id exists on existing local SQLite databases
+            res = await conn.exec_driver_sql("PRAGMA table_info(research_papers)")
+            cols = {row[1] for row in res.fetchall()}
+            if "user_id" not in cols:
+                await conn.exec_driver_sql("ALTER TABLE research_papers ADD COLUMN user_id VARCHAR(36)")
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:

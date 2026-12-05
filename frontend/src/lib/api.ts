@@ -283,4 +283,25 @@ export const loomaApi = {
 
   // Dynamic Dashboard
   getDashboardAnalytics: () => apiFetch<any>("/dashboard/analytics"),
+
+  downloadPaperPdfReport: async (paperId: string, title?: string) => {
+    const token =
+      typeof window !== "undefined" ? localStorage.getItem("looma_session_token") : null;
+    const headers = new Headers();
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    const res = await fetch(`${API_BASE}/papers/${paperId}/report`, { headers });
+    if (!res.ok) {
+      throw new Error("Failed to generate PDF report.");
+    }
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const slug = (title || "Looma-Report").replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 48);
+    a.download = `Looma-${slug}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  },
 };

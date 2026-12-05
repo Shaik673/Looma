@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   BookOpen,
   CheckCircle2,
+  FileDown,
   FileText,
   GitBranch,
   Layers,
@@ -143,8 +144,18 @@ export default function PaperAnalysisPage() {
             <ArrowLeft className="h-3.5 w-3.5" />
             Paper Library
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <PaperStatusBadge status={paper.status} />
+            {paper.status === "completed" && (
+              <button
+                type="button"
+                onClick={() => loomaApi.downloadPaperPdfReport(paper.id, paper.title)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25"
+              >
+                <FileDown className="h-3.5 w-3.5" />
+                Download PDF Report
+              </button>
+            )}
             <Link
               href={`/graph?paperId=${paper.id}`}
               className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:brightness-110"
@@ -352,7 +363,10 @@ export default function PaperAnalysisPage() {
                     <XAxis type="number" domain={[0, 100]} hide />
                     <YAxis type="category" dataKey="name" width={115} tick={{ fill: "#94a3b8", fontSize: 11 }} />
                     <Tooltip
-                      contentStyle={{ backgroundColor: "#0c1426", borderColor: "#334155", fontSize: 12 }}
+                      contentStyle={{ backgroundColor: "#0c1426", borderColor: "#334155", fontSize: 12, color: "#f8fafc", borderRadius: 10 }}
+                      itemStyle={{ color: "#f8fafc" }}
+                      labelStyle={{ color: "#22d3ee", fontWeight: 600 }}
+                      cursor={{ fill: "rgba(34,211,238,0.08)" }}
                       formatter={(val: number) => [`${val}%`, "Probability"]}
                     />
                     <Bar dataKey="probability" fill="#22D3EE" radius={[0, 4, 4, 0]} />

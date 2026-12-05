@@ -33,10 +33,21 @@ import { loomaApi } from "@/lib/api";
 
 const CHART_COLORS = ["#22D3EE", "#818CF8", "#A78BFA", "#34D399", "#FBBF24", "#FB7185"];
 
+const TOOLTIP_CONTENT_STYLE = {
+  backgroundColor: "#0c1426",
+  borderColor: "#334155",
+  borderRadius: "10px",
+  color: "#f8fafc",
+  fontSize: "12px",
+};
+const TOOLTIP_ITEM_STYLE = { color: "#f8fafc" };
+const TOOLTIP_LABEL_STYLE = { color: "#22d3ee", fontWeight: 600 };
+
 function DashboardContent() {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [timeframe, setTimeframe] = useState<"daily" | "weekly" | "monthly">("daily");
 
   const loadAnalytics = useCallback(async (isManual = false) => {
     if (isManual) setRefreshing(true);
@@ -66,6 +77,7 @@ function DashboardContent() {
   }
 
   const kpis = data?.kpis || {};
+  const timelineSeries = data?.timelines?.[timeframe] || [];
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
@@ -78,7 +90,7 @@ function DashboardContent() {
           </div>
           <h1 className="text-3xl font-bold text-white">Research Activity Dashboard</h1>
           <p className="text-sm text-slate-400 mt-1">
-            Welcome back, <span className="text-cyan-300 font-medium">{data?.user?.full_name}</span>. Track live NLP runs, domain trends, and graph growth.
+            Welcome back, <span className="text-cyan-300 font-medium">{data?.user?.full_name}</span>. Your personal paper metrics, domains, and latency trends.
           </p>
         </div>
 
@@ -104,7 +116,7 @@ function DashboardContent() {
       {/* KPI Row */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         {[
-          { label: "Total Papers", val: kpis.total_papers ?? 0, icon: FileText, accent: "text-cyan-300" },
+          { label: "Your Papers", val: kpis.total_papers ?? 0, icon: FileText, accent: "text-cyan-300" },
           { label: "Completed Runs", val: kpis.completed_papers ?? 0, icon: Sparkles, accent: "text-emerald-300" },
           { label: "Active Jobs", val: kpis.active_jobs ?? 0, icon: Activity, accent: "text-amber-300" },
           { label: "Entities Extracted", val: kpis.total_entities ?? 0, icon: Layers, accent: "text-violet-300" },
@@ -132,28 +144,50 @@ function DashboardContent() {
       {/* Main Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 glass-panel rounded-2xl p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-white">7-Day Research Activity Timeline</h2>
-            <span className="text-xs text-slate-400">Papers & Pipeline Events</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-white">Research Progress Timeline</h2>
+              <p className="text-[11px] text-slate-400">Hover points for exact paper counts</p>
+            </div>
+            <div className="flex items-center gap-1 rounded-xl border border-slate-800 bg-navy-950/70 p-1">
+              {(["daily", "weekly", "monthly"] as const).map((tf) => (
+                <button
+                  key={tf}
+                  type="button"
+                  onClick={() => setTimeframe(tf)}
+                  className={`rounded-lg px-2.5 py-1 text-[11px] font-medium capitalize transition-colors ${
+                    timeframe === tf
+                      ? "bg-cyan-500/20 text-cyan-200 border border-cyan-400/30"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {tf}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data?.activity_timeline || []}>
+              <AreaChart data={timelineSeries}>
                 <defs>
-                  <linearGradient id="gradEvents" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id="gradPapers" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#22D3EE" stopOpacity={0.45} />
                     <stop offset="95%" stopColor="#22D3EE" stopOpacity={0} />
                   </linearGradient>
-                  <linearGradient id="gradPapers" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id="gradCompleted" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#818CF8" stopOpacity={0.45} />
                     <stop offset="95%" stopColor="#818CF8" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <XAxis dataKey="date" tick={{ fill: "#94a3b8", fontSize: 11 }} />
-                <YAxis allowDecimals={false} tick={{ fill: "#94a3b8", fontSize: 11 }} />
-                <Tooltip contentStyle={{ backgroundColor: "#0c1426", borderColor: "#334155", fontSize: 12 }} />
-                <Area type="monotone" dataKey="events" name="Activity Events" stroke="#22D3EE" fill="url(#gradEvents)" strokeWidth={2} />
-                <Area type="monotone" dataKey="papers" name="Papers Uploaded" stroke="#818CF8" fill="url(#gradPapers)" strokeWidth={2} />
+                <XAxis dataKey="label" tick={{ fill: "#cbd5e1", fontSize: 11 }} />
+                <YAxis allowDecimals={false} tick={{ fill: "#cbd5e1", fontSize: 11 }} />
+                <Tooltip
+                  contentStyle={TOOLTIP_CONTENT_STYLE}
+                  itemStyle={TOOLTIP_ITEM_STYLE}
+                  labelStyle={TOOLTIP_LABEL_STYLE}
+                />
+                <Area type="monotone" dataKey="papers" name="Uploaded Papers" stroke="#22D3EE" fill="url(#gradPapers)" strokeWidth={2} />
+                <Area type="monotone" dataKey="completed" name="Completed Analyses" stroke="#818CF8" fill="url(#gradCompleted)" strokeWidth={2} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -177,70 +211,103 @@ function DashboardContent() {
                       <Cell key={idx} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
                     ))}
                   </Pie>
-                  <Tooltip contentStyle={{ backgroundColor: "#0c1426", borderColor: "#334155", fontSize: 12 }} />
+                  <Tooltip
+                    contentStyle={TOOLTIP_CONTENT_STYLE}
+                    itemStyle={TOOLTIP_ITEM_STYLE}
+                    labelStyle={TOOLTIP_LABEL_STYLE}
+                  />
                 </PieChart>
               </ResponsiveContainer>
             </div>
           ) : (
-            <div className="h-64 flex items-center justify-center text-xs text-slate-400">
-              Analyze a paper in Workspace to populate entity charts.
+            <div className="h-64 flex items-center justify-center text-center text-xs text-slate-400 px-4">
+              No entity data yet. Analyze your first research paper in Workspace to see your entity breakdown.
             </div>
           )}
         </div>
       </div>
 
-      {/* Second Row: Domain Distribution, Latency & Live Feed */}
+      {/* Second Row: Domain Distribution, Latency & Live Paper History */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-4 glass-panel rounded-2xl p-6 space-y-4">
           <h2 className="text-base font-semibold text-white">Research Domains</h2>
-          <div className="h-56">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data?.domain_distribution || []} layout="vertical" margin={{ left: 10 }}>
-                <XAxis type="number" allowDecimals={false} hide />
-                <YAxis type="category" dataKey="domain" width={120} tick={{ fill: "#cbd5e1", fontSize: 11 }} />
-                <Tooltip contentStyle={{ backgroundColor: "#0c1426", borderColor: "#334155", fontSize: 12 }} />
-                <Bar dataKey="count" fill="#22D3EE" radius={[0, 6, 6, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          {(data?.domain_distribution?.length ?? 0) > 0 ? (
+            <div className="h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data.domain_distribution} layout="vertical" margin={{ left: 10, right: 16 }}>
+                  <XAxis type="number" allowDecimals={false} hide />
+                  <YAxis type="category" dataKey="domain" width={120} tick={{ fill: "#cbd5e1", fontSize: 11 }} />
+                  <Tooltip
+                    contentStyle={TOOLTIP_CONTENT_STYLE}
+                    itemStyle={TOOLTIP_ITEM_STYLE}
+                    labelStyle={TOOLTIP_LABEL_STYLE}
+                    cursor={{ fill: "rgba(34,211,238,0.08)" }}
+                  />
+                  <Bar dataKey="count" name="Papers" fill="#22D3EE" radius={[0, 6, 6, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="h-56 flex items-center justify-center text-center text-xs text-slate-400">
+              No domains classified yet for your account.
+            </div>
+          )}
         </div>
 
         <div className="lg:col-span-4 glass-panel rounded-2xl p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-white flex items-center gap-2">
-              <Cpu className="h-4 w-4 text-violet-300" />
-              Avg Model Latency (ms)
-            </h2>
-          </div>
-          <div className="h-56">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data?.latency_by_model || []}>
-                <XAxis dataKey="task" tick={{ fill: "#cbd5e1", fontSize: 11 }} />
-                <YAxis tick={{ fill: "#94a3b8", fontSize: 11 }} />
-                <Tooltip contentStyle={{ backgroundColor: "#0c1426", borderColor: "#334155", fontSize: 12 }} />
-                <Bar dataKey="avg_ms" name="Avg Latency (ms)" fill="#A78BFA" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <h2 className="text-base font-semibold text-white flex items-center gap-2">
+            <Cpu className="h-4 w-4 text-violet-300" />
+            Avg Model Latency (ms)
+          </h2>
+          {(data?.latency_by_model?.length ?? 0) > 0 ? (
+            <div className="h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data.latency_by_model}>
+                  <XAxis dataKey="task" tick={{ fill: "#cbd5e1", fontSize: 11 }} />
+                  <YAxis tick={{ fill: "#cbd5e1", fontSize: 11 }} />
+                  <Tooltip
+                    contentStyle={TOOLTIP_CONTENT_STYLE}
+                    itemStyle={TOOLTIP_ITEM_STYLE}
+                    labelStyle={TOOLTIP_LABEL_STYLE}
+                    cursor={{ fill: "rgba(167,139,250,0.08)" }}
+                  />
+                  <Bar dataKey="avg_ms" name="Avg Latency (ms)" fill="#A78BFA" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="h-56 flex items-center justify-center text-center text-xs text-slate-400">
+              No inference runs recorded yet for your account.
+            </div>
+          )}
         </div>
 
         <div className="lg:col-span-4 glass-panel rounded-2xl p-6 space-y-4">
           <h2 className="text-base font-semibold text-white flex items-center gap-2">
             <Clock className="h-4 w-4 text-cyan-300" />
-            Live Activity Feed
+            Live Analyzed Paper History
           </h2>
           <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
             {(data?.recent_activity || []).length === 0 ? (
-              <p className="text-xs text-slate-400">No recent activity recorded yet.</p>
+              <div className="h-44 flex flex-col items-center justify-center text-center text-xs text-slate-400 gap-2">
+                <p>No research papers analyzed yet.</p>
+                <Link href="/workspace" className="text-cyan-300 hover:underline font-medium">
+                  Upload or paste a paper →
+                </Link>
+              </div>
             ) : (
               data.recent_activity.map((ev: any) => (
-                <div
+                <Link
                   key={ev.id}
-                  className="rounded-xl border border-slate-800 bg-navy-950/60 p-3 text-xs space-y-0.5"
+                  href={`/papers/${ev.paper_id}`}
+                  className="block rounded-xl border border-slate-800 bg-navy-950/60 hover:border-cyan-400/40 p-3 text-xs space-y-0.5 transition-colors"
                 >
-                  <p className="font-medium text-slate-100 line-clamp-1">{ev.title}</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-medium text-slate-100 line-clamp-1">{ev.title}</p>
+                    <span className="text-[10px] font-mono text-cyan-300 shrink-0">{ev.domain}</span>
+                  </div>
                   <p className="text-[11px] text-slate-400 line-clamp-1">{ev.detail}</p>
-                </div>
+                </Link>
               ))
             )}
           </div>
