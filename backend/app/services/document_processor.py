@@ -149,12 +149,14 @@ NON_AUTHOR_HEADING_WORDS = {
 }
 
 ACADEMIC_NOUN_SUFFIX_RE = re.compile(
-    r"(?:tion|sion|ment|ness|ance|ence|ity|ics|ogy|ing|ized|ised|al|ar)$",
+    r"(?:tion|sion|ment|ness|ance|ence|ity|ics|ogy|ized|ised)$",
     re.IGNORECASE,
 )
 
+# Supports initials ("A. B. Smith"), hyphenated/apostrophe/Unicode names ("José García", "O'Connor"), and particles ("van der Berg")
 PERSON_NAME_PATTERN = re.compile(
-    r"^[A-Z][a-zA-Z'\-]+(?:\s+(?:[A-Z]\.|[A-Z][a-zA-Z'\-]+)){1,3}$"
+    r"^(?:[A-ZÀ-ÖØ-Þ]\.(?:\s*[A-ZÀ-ÖØ-Þ]\.)*|[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'\-]{1,24})"
+    r"(?:\s+(?:van|von|der|den|de|la|del|da|di|el|al|[A-ZÀ-ÖØ-Þ]\.|[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'\-]{1,24})){1,4}$"
 )
 
 
@@ -362,27 +364,51 @@ def _extract_title_and_authors(
         authors = [a for a in raw_parts if 2 <= len(a.split()) <= 5 and not any(ch.isdigit() for ch in a)][:12]
     elif not authors:
         lines = [ln.strip() for ln in first_page_text.splitlines() if ln.strip()]
-        for ln in lines[1:9]:
-            if re.match(r"^abstract\b", ln, re.IGNORECASE):
+        affil_kw_re = re.compile(
+            r"\b(?:university|institute|department|dept\.?|faculty|school|college|laboratory|lab|center|centre|hospital|google|microsoft|meta|amazon|ibm)\b",
+            re.IGNORECASE,
+        )
+        for ln in lines[1:22]:
+            if re.match(r"^(?:abstract|1\.?\s+introduction|introduction|keywords|index\s+terms)\b", ln, re.IGNORECASE):
                 break
-            if "@" in ln or any(kw in ln.lower() for kw in ("university", "institute", "department", "google", "microsoft", "lab", "college", "school", "center", "centre")):
+            # Skip pure affiliation / email / metadata lines
+            if re.match(r"^(?:[\d*†‡§∗]+\s*)?(?:department|university|institute|faculty|school|college|correspondence|email|e-mail|http|doi:|arxiv:|published|received|accepted)", ln, re.IGNORECASE):
                 continue
-            if len(ln.split()) > 16 or ln.endswith((".", ":")):
+            if len(ln.split()) > 26 or ln.endswith((".", ":")):
                 continue
-            parts = [p.strip() for p in re.split(r",|\band\b|;", ln) if p.strip()]
-            line_words = [w.strip(".,;:()") for w in ln.split()]
+            # Clean inline emails, parenthetical affiliations, and trailing affiliation after em-dash
+            cleaned_ln = re.sub(r"\([^)]*@[^)]*\)", "", ln)
+            cleaned_ln = re.sub(r"\S+@\S+", "", cleaned_ln)
+            cleaned_ln = re.sub(r"^(?:by|authors?:)\s+", "", cleaned_ln, flags=re.IGNORECASE)
+            if affil_kw_re.search(cleaned_ln):
+                # Strip trailing affiliation clause after dash/comma if present, else skip affiliation-only line
+                if "—" in cleaned_ln or "–" in cleaned_ln or " - " in cleaned_ln:
+                    cleaned_ln = re.split(r"\s*[—–]\s*|\s+-\s+", cleaned_ln)[0]
+                elif "," in cleaned_ln:
+                    # Keep only comma-separated segments that do not look like affiliations
+                    kept_segs = [seg for seg in cleaned_ln.split(",") if not affil_kw_re.search(seg)]
+                    cleaned_ln = ", ".join(kept_segs)
+                else:
+                    continue
+            # Remove superscript digits/symbols attached to author names ("Alice Smith1,2*" -> "Alice Smith")
+            cleaned_ln = re.sub(r"(?<=[a-zA-ZÀ-ÿ.])[\d*†‡§∗¶]+(?:\s*,\s*[\d*†‡§∗¶]+)*", "", cleaned_ln)
+            cleaned_ln = re.sub(r"(?:^|\s)[\d*†‡§∗¶]+(?=[A-ZÀ-ÖØ-Þ])", " ", cleaned_ln)
+
+            parts = [p.strip() for p in re.split(r",|\band\b|&|;|·|•", cleaned_ln) if p.strip()]
+            line_words = [w.strip(".,;:()") for w in cleaned_ln.split()]
             if any(ACADEMIC_NOUN_SUFFIX_RE.search(w) for w in line_words if len(w) >= 5):
                 continue
             for p in parts:
-                cleaned_p = re.sub(r"[\d*†‡§]+$", "", p).strip()
+                cleaned_p = re.sub(r"^[\d*†‡§∗¶\s]+|[\d*†‡§∗¶\s]+$", "", p).strip()
                 if not PERSON_NAME_PATTERN.match(cleaned_p):
                     continue
                 p_words = {w.lower().strip(".") for w in cleaned_p.split()}
                 if p_words & NON_AUTHOR_HEADING_WORDS:
                     continue
-                has_initial = any(len(w.strip(".")) == 1 for w in cleaned_p.split())
-                if len(parts) >= 2 or has_initial or re.match(r"^(?:by|authors?:)\s+", ln, re.IGNORECASE):
-                    authors.append(cleaned_p)
+                # Ensure it isn't the title itself
+                if title and cleaned_p.lower() in title.lower() and len(cleaned_p) > 8:
+                    continue
+                authors.append(cleaned_p)
         authors = list(dict.fromkeys(authors))[:12]
 
     return title[:500], authors, title_source
@@ -689,7 +715,7 @@ def process_pdf_file(
         title = generate_research_title(abstract, sections, full_text)
         title_source = "ai_generated"
 
-    doi = header_fields.get("doi") or extract_doi(full_text)
+    doi = header_fields.get("doi") or extract_doi(full_text, pdf_meta)
     pub_year = header_fields.get("year") or extract_publication_year(full_text, pdf_meta)
     venue = header_fields.get("venue")
     keywords = list(header_fields.get("keywords") or [])

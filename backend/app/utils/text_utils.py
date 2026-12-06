@@ -104,9 +104,31 @@ def split_sentences_with_offsets(
     return spans
 
 
-def extract_doi(text: str) -> Optional[str]:
-    match = DOI_PATTERN.search(text[:6000])
-    return match.group(1).rstrip(".,;)") if match else None
+def extract_doi(text: str, pdf_metadata: Optional[dict] = None) -> Optional[str]:
+    """Extract DOI from PDF metadata, explicit DOI/doi.org URLs, or full document text."""
+    # 1. Check PDF metadata fields (e.g. subject/keywords/doi)
+    if pdf_metadata:
+        for val in pdf_metadata.values():
+            if not val:
+                continue
+            m_meta = DOI_PATTERN.search(str(val))
+            if m_meta:
+                return m_meta.group(1).rstrip(".,;)]}")
+
+    # 2. Check explicit doi.org / dx.doi.org / doi: prefix across full text (including wrapped slash)
+    wrapped_pat = re.compile(
+        r"(?:https?://(?:dx\.)?doi\.org/|doi\s*:\s*)(10\.\d{4,9}/\s*[-._;()/:A-Za-z0-9]+)",
+        re.IGNORECASE,
+    )
+    m_wrap = wrapped_pat.search(text)
+    if m_wrap:
+        cleaned = re.sub(r"\s+", "", m_wrap.group(1)).rstrip(".,;)]}")
+        if DOI_PATTERN.fullmatch(cleaned):
+            return cleaned
+
+    # 3. Fallback: bare DOI anywhere in full text (front matter, headers, footers, last page)
+    match = DOI_PATTERN.search(text)
+    return match.group(1).rstrip(".,;)]}") if match else None
 
 
 def extract_publication_year(text: str, pdf_metadata: Optional[dict] = None) -> Optional[int]:

@@ -428,3 +428,93 @@ async def test_per_user_isolation_dashboard_timelines_and_pdf_report(client):
     assert "daily" in d2["timelines"]
     assert "weekly" in d2["timelines"]
     assert "monthly" in d2["timelines"]
+
+
+def test_pdf_authors_superscripts_and_multipage_doi_extraction():
+    from app.services.document_processor import process_pdf_file
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        pdf_path = Path(tmpdir) / "sample_arxiv.pdf"
+        doc = fitz.open()
+        p1 = doc.new_page()
+        p1.insert_text(
+            (72, 72),
+            "Neural Graph Representations for Scientific Literature\n"
+            "Michael Bansal1,2*, A. K. Sharma2, and José García1\n"
+            "1Department of Computer Science, Stanford University\n"
+            "Abstract\n"
+            "We introduce a neural graph framework for scientific knowledge extraction across academic papers.",
+        )
+        p2 = doc.new_page()
+        p2.insert_text(
+            (72, 72),
+            "2. Conclusion\n"
+            "Published in Proceedings of ACL 2025.\n"
+            "Available at https://doi.org/10.1145/3539618.3591642",
+        )
+        doc.save(str(pdf_path))
+        doc.close()
+
+        extracted = process_pdf_file(pdf_path, "sample_arxiv")
+        assert extracted.title == "Neural Graph Representations for Scientific Literature"
+        assert "Michael Bansal" in extracted.authors
+        assert "A. K. Sharma" in extracted.authors
+        assert "José García" in extracted.authors
+        assert extracted.doi == "10.1145/3539618.3591642"
+
+
+@pytest.mark.asyncio
+async def test_dashboard_persists_history_after_session_expiry_and_relogin(client):
+    from datetime import datetime, timedelta, timezone
+    from sqlalchemy import select
+    from app.database.models import UserSession
+    from app.database.session import AsyncSessionLocal
+
+    # 1. Signup & upload paper
+    signup_res = await client.post(
+        "/api/v1/auth/signup",
+        json={"email": "persist@example.com", "full_name": "Persist User", "password": "Password123!"},
+    )
+    assert signup_res.status_code == 201
+    tok1 = signup_res.json()["access_token"]
+
+    up_res = await client.post(
+        "/api/v1/papers/upload-text",
+        json={
+            "title": "Persistent Research Paper",
+            "text": "Title: Persistent Research Paper\n\nAbstract\nWe evaluate persistent dashboard analytics across 24h session expirations.",
+        },
+        headers={"Authorization": f"Bearer {tok1}"},
+    )
+    assert up_res.status_code == 201
+
+    # 2. Expire all sessions for this user in DB (simulating >24h elapsed)
+    async with AsyncSessionLocal() as db:
+        sessions = (await db.execute(select(UserSession))).scalars().all()
+        for s in sessions:
+            s.expires_at = datetime.now(timezone.utc) - timedelta(hours=2)
+        await db.commit()
+
+    expired_dash = await client.get(
+        "/api/v1/dashboard/analytics",
+        headers={"Authorization": f"Bearer {tok1}"},
+    )
+    assert expired_dash.status_code == 401
+
+    # 3. Log in again and verify previous progress & paper history are preserved
+    login_res = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "persist@example.com", "password": "Password123!"},
+    )
+    assert login_res.status_code == 200
+    tok2 = login_res.json()["access_token"]
+
+    dash_after = await client.get(
+        "/api/v1/dashboard/analytics",
+        headers={"Authorization": f"Bearer {tok2}"},
+    )
+    assert dash_after.status_code == 200
+    payload = dash_after.json()
+    assert payload["kpis"]["total_papers"] == 1
+    assert len(payload["recent_activity"]) == 1
+    assert payload["recent_activity"][0]["title"] == "Persistent Research Paper"
