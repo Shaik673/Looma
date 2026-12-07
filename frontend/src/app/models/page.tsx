@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { BarChart3, Cpu, Database, Info, Loader2 } from "lucide-react";
 import { loomaApi } from "@/lib/api";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
 import type { EvaluationDashboardResponse, ModelMetricsItem, ModelStatusItem } from "@/types/api";
 import { ModelStatusBadge } from "@/components/StatusBadge";
 
@@ -12,7 +13,7 @@ function fmtMetric(val: number | null | undefined, isPct = true): string {
   return String(val);
 }
 
-export default function ModelsEvaluationPage() {
+function ModelsEvaluationContent() {
   const [statuses, setStatuses] = useState<ModelStatusItem[]>([]);
   const [metrics, setMetrics] = useState<ModelMetricsItem[]>([]);
   const [evalDash, setEvalDash] = useState<EvaluationDashboardResponse | null>(null);
@@ -262,5 +263,13 @@ export default function ModelsEvaluationPage() {
         ) : null
       )}
     </div>
+  );
+}
+
+export default function ModelsEvaluationPage() {
+  return (
+    <ProtectedRoute>
+      <ModelsEvaluationContent />
+    </ProtectedRoute>
   );
 }

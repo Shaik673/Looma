@@ -33,7 +33,7 @@ interface AuthContextValue {
   refreshUser: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+export const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 const TOKEN_KEY = "looma_session_token";
 const EXPIRY_KEY = "looma_session_expires";
@@ -84,6 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const me = await loomaApi.getMe();
       setUser(me);
       setSessionExpiresAt(me.session_expires_at || exp);
+      document.cookie = `looma_session=1; path=/; max-age=86400; SameSite=Lax`;
     } catch {
       clearSession();
     } finally {

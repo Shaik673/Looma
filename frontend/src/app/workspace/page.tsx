@@ -16,6 +16,7 @@ import {
   UploadCloud,
 } from "lucide-react";
 import { loomaApi } from "@/lib/api";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
 import type { ClassificationResult, PaperDetail, SummaryResult } from "@/types/api";
 import { cn, formatBytes } from "@/lib/utils";
 import { PaperStatusBadge } from "@/components/StatusBadge";
@@ -28,7 +29,7 @@ const PIPELINE_STAGES = [
   { key: "building_graph", label: "Knowledge Graph Construction" },
 ];
 
-export default function WorkspacePage() {
+function WorkspaceContent() {
   const [mode, setMode] = useState<"file" | "text">("file");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [dragActive, setDragActive] = useState(false);
@@ -620,5 +621,13 @@ export default function WorkspacePage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function WorkspacePage() {
+  return (
+    <ProtectedRoute>
+      <WorkspaceContent />
+    </ProtectedRoute>
   );
 }

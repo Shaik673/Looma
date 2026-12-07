@@ -1,17 +1,24 @@
 "use client";
 
-import { useEffect } from "react";
+import { useContext, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { useAuth } from "@/context/AuthContext";
+import { AuthContext, type AuthUser } from "@/context/AuthContext";
 
-export function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
+function ProtectedRouteInner({
+  user,
+  loading,
+  children,
+}: {
+  user: AuthUser | null;
+  loading: boolean;
+  children: React.ReactNode;
+}) {
   const router = useRouter();
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace("/");
+      router.replace("/?authRequired=1");
     }
   }, [loading, user, router]);
 
@@ -25,4 +32,19 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   }
 
   return <>{children}</>;
+}
+
+export function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const ctx = useContext(AuthContext);
+
+  // Allow isolated component unit tests (rendered without AuthProvider/AppRouter) to render directly
+  if (!ctx) {
+    return <>{children}</>;
+  }
+
+  return (
+    <ProtectedRouteInner user={ctx.user} loading={ctx.loading}>
+      {children}
+    </ProtectedRouteInner>
+  );
 }

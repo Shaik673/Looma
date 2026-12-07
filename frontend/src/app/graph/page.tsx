@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Filter, Globe, Loader2, Network, Search } from "lucide-react";
 import { loomaApi } from "@/lib/api";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
 import type { KnowledgeGraphResponse, PaperListItem } from "@/types/api";
 import { KnowledgeGraphCanvas } from "@/components/KnowledgeGraphCanvas";
 
@@ -286,14 +287,16 @@ function GraphExplorerContent() {
 
 export default function GraphPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-7xl px-4 py-20 text-center text-slate-400 text-sm">
-          Loading Knowledge Graph Explorer...
-        </div>
-      }
-    >
-      <GraphExplorerContent />
-    </Suspense>
+    <ProtectedRoute>
+      <Suspense
+        fallback={
+          <div className="mx-auto max-w-7xl px-4 py-20 text-center text-slate-400 text-sm">
+            Loading Knowledge Graph Explorer...
+          </div>
+        }
+      >
+        <GraphExplorerContent />
+      </Suspense>
+    </ProtectedRoute>
   );
 }

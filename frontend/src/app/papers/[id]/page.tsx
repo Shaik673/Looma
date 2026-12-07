@@ -26,6 +26,7 @@ import {
   YAxis,
 } from "recharts";
 import { loomaApi } from "@/lib/api";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
 import type {
   ClassificationResult,
   EntitiesRelationsResponse,
@@ -35,7 +36,7 @@ import type {
 import { cn, formatPct, NODE_TYPE_COLORS } from "@/lib/utils";
 import { ModelStatusBadge, PaperStatusBadge } from "@/components/StatusBadge";
 
-export default function PaperAnalysisPage() {
+function PaperAnalysisContent() {
   const params = useParams<{ id: string }>();
   const paperId = params.id;
 
@@ -650,5 +651,13 @@ export default function PaperAnalysisPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function PaperAnalysisPage() {
+  return (
+    <ProtectedRoute>
+      <PaperAnalysisContent />
+    </ProtectedRoute>
   );
 }
